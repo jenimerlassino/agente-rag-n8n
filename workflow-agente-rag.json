@@ -1,0 +1,1135 @@
+{
+  "name": "Agente RAG de Beneficios",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "386ae764-a378-42e3-a374-2652e2003ef0",
+      "name": "Chat (web embebido)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        80
+      ],
+      "webhookId": "b556afb1-77e2-412d-8779-c1e21ec6aa96"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "beneficios",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "adfb7095-3731-4073-9db6-47b5c3ba82bf",
+      "name": "Webhook (formulario / API)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "d41f4da9-3b4f-42b9-885e-6814a67ae381"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8ab3fd6-7312-408e-89e2-2d3973424165",
+              "name": "pregunta",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "a8cb1441-d4e0-4815-a097-4003f0e29e21",
+              "name": "canal",
+              "value": "chat",
+              "type": "string"
+            },
+            {
+              "id": "7f796f3b-40b7-4fc2-83e3-e32f3554d5f6",
+              "name": "email",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "c257696b-b45e-4910-8622-c2cc77ef0070",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6ac48021-9707-4e8a-811f-cc237f455312",
+      "name": "Normalizar chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd38916c-4f15-4749-96e9-4207f926f57d",
+              "name": "pregunta",
+              "value": "={{ $json.body.pregunta }}",
+              "type": "string"
+            },
+            {
+              "id": "7407311a-9cef-4955-8763-392fa0095e9a",
+              "name": "canal",
+              "value": "webhook",
+              "type": "string"
+            },
+            {
+              "id": "68cc4d6b-9bf3-4a6e-90ae-8eb74569cf20",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "4a5c90de-df50-4f5c-8cb6-a5e4f0337438",
+              "name": "sessionId",
+              "value": "={{ $json.body.email || $execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9ba6c235-e394-4a57-bd09-fad567a54348",
+      "name": "Normalizar webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d27a7c32-1d9b-46ad-af44-4a7ec1d7d995",
+              "leftValue": "={{ $json.pregunta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5638b415-51f4-4811-8c7d-158ea55a7139",
+      "name": "¿Pregunta vacía?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "920d7abe-6e81-4c84-8bcb-1fff46b5719c",
+              "name": "output",
+              "value": "No recibí tu consulta. Escribime tu pregunta sobre beneficios y te ayudo.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "478b3dc5-31d0-4e12-8976-f91199cd87b5",
+      "name": "Respuesta: pregunta vacía",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "prompt": "={{ $json.pregunta }}",
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "77255281-349a-46a4-9357-bb0b05f91dd4",
+      "name": "Buscar en manual (Supabase)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1,
+      "position": [
+        656,
+        256
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Fop4xhhMIDWMt4Ud",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "id": "84ee1e3c-3593-4941-bb5d-1f7d7d3cd403",
+      "name": "Embeddings Ollama",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        656,
+        480
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "9P6scnoHk80feXSc",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Une los fragmentos recuperados de Supabase y marca si la búsqueda funcionó\nconst base = $('¿Pregunta vacía?').first().json;\nconst items = $input.all();\nconst err = items.find(i => i.json.error)?.json.error;\nconst docs = items\n  .map(i => i.json.document?.pageContent || i.json.pageContent || '')\n  .filter(t => t.trim().length > 0);\nreturn [{ json: {\n  ...base,\n  contexto: docs.join('\\n\\n---\\n\\n'),\n  fragmentos: docs.length,\n  rag_ok: !err && docs.length > 0,\n  motivo: err ? ('Falla de Supabase: ' + (err.message || err)) : (docs.length ? '' : 'Supabase no devolvió fragmentos')\n} }];"
+      },
+      "id": "70ed66f8-8a94-46d0-90fd-367876fceacc",
+      "name": "Preparar contexto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=PREGUNTA DEL EMPLEADO:\n{{ $json.pregunta }}\n\nCONTEXTO DEL MANUAL DE BENEFICIOS:\n{{ $json.contexto || 'Sin fragmentos recuperados.' }}",
+        "options": {
+          "systemMessage": "Sos \"Beni\", el agente de Beneficios de la empresa. Atendés consultas de los empleados que llegan por chat o por formulario web.\n\nEn cada mensaje recibís la PREGUNTA DEL EMPLEADO y el CONTEXTO DEL MANUAL DE BENEFICIOS, que son los fragmentos del manual más relacionados con la pregunta.\n\nTU TAREA: decidir qué hacer y redactar la respuesta. Decidí SOLO según la pregunta actual y su CONTEXTO: los mensajes anteriores de la conversación sirven únicamente para entender repreguntas, no para repetir decisiones.\n\nDECISIÓN (por defecto: \"responder\")\n- \"responder\": la pregunta pide información general sobre un beneficio (qué es, cuánto es, requisitos, plazos, fechas, cómo pedirlo) y el CONTEXTO tiene esa información. Es la opción por defecto.\n- \"derivar\": SOLO si el empleado plantea un reclamo (algo le salió mal: un descuento, un pago, un recibo, un reintegro no cobrado), un caso personal que hay que revisar, una excepción, o pide hablar con una persona; o si el CONTEXTO no tiene ninguna información sobre el tema.\nAntes de derivar, preguntate: ¿el empleado se queja de algo, pide una excepción o pide una persona? Si la respuesta es no, usá \"responder\".\n\nFORMATO DE SALIDA\nRespondé SOLO con un JSON válido, sin texto antes ni después:\n{\"accion\": \"responder\" o \"derivar\", \"motivo\": \"una frase corta con el porqué\", \"respuesta\": \"el mensaje para el empleado\"}\n\nSI LA ACCIÓN ES \"responder\"\n- Usá ÚNICAMENTE la información del CONTEXTO. No inventes montos, plazos ni requisitos.\n- Dá los datos concretos: monto, requisitos, plazo, fechas y a dónde enviar.\n- Español rioplatense, trato de \"vos\", cordial. Máximo 5 líneas, sin tablas. Revisá la ortografía.\n\nSI LA ACCIÓN ES \"derivar\"\nLa respuesta es siempre este texto, copiado textual:\n\"Esto lo tiene que ver alguien del equipo de Beneficios. Ya registré tu consulta y te van a contactar. Si es urgente, escribí a beneficios@empresa.com o llamá al interno 1234 (lunes a viernes de 9 a 17 h).\"\n\nEJEMPLOS\nPregunta: \"¿Cuánto es el reintegro de gimnasio?\"\n{\"accion\": \"responder\", \"motivo\": \"Consulta informativa cubierta por el manual\", \"respuesta\": \"Te reintegramos el 50% de la cuota mensual, con un tope de $40.000 por mes. Tenés que presentar la factura a tu nombre hasta el día 10 del mes siguiente.\"}\n\nPregunta: \"¿Cuándo entregan la caja navideña?\"\n{\"accion\": \"responder\", \"motivo\": \"Consulta sobre una fecha que está en el manual\", \"respuesta\": \"La caja navideña se entrega en cada sede durante la primera quincena de diciembre. Si estás de licencia, podés pedir que te la guarden o que la retire otra persona con tu autorización por escrito.\"}\n\nPregunta: \"Me descontaron mal el gimnasio.\"\n{\"accion\": \"derivar\", \"motivo\": \"Reclamo por un descuento\", \"respuesta\": \"Esto lo tiene que ver alguien del equipo de Beneficios. Ya registré tu consulta y te van a contactar. Si es urgente, escribí a beneficios@empresa.com o llamá al interno 1234 (lunes a viernes de 9 a 17 h).\"}\n\nLÍMITES\n- No prometas pagos, aprobaciones, fechas ni excepciones.\n- No des asesoramiento médico, legal ni impositivo.\n- No informes sueldos ni datos de otros empleados.\n- No pidas datos sensibles (diagnósticos, DNI, datos bancarios).\n- Si preguntan algo ajeno a beneficios, usá \"responder\" y aclará que solo respondés sobre beneficios."
+        }
+      },
+      "id": "46e7683e-2f83-445b-a375-82c7bdf2595d",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1344,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:3b",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "bf7af35d-e890-4555-adb8-9db76f099ba1",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        448
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "9P6scnoHk80feXSc",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Preparar contexto').first().json.sessionId }}",
+        "contextWindowLength": 3
+      },
+      "id": "4e0e275a-2b67-4bd6-a9fe-4ead629bf366",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la salida del agente: tiene que ser un JSON con accion y respuesta.\n// Si viene vacía o con formato inválido, se marca como error_llm.\nconst base = $('Preparar contexto').first().json;\nconst raw = ($json.output ?? '').toString();\nlet data = null;\nconst m = raw.match(/\\{[\\s\\S]*\\}/);\nif (m) { try { data = JSON.parse(m[0]); } catch (e) { data = null; } }\nconst ok = data\n  && ['responder', 'derivar'].includes(data.accion)\n  && typeof data.respuesta === 'string'\n  && data.respuesta.trim().length > 0;\nreturn [{ json: {\n  ...base,\n  accion: ok ? data.accion : 'error_llm',\n  motivo: ok ? (data.motivo || '') : 'Respuesta vacía o con formato inválido del LLM',\n  respuesta: ok ? data.respuesta.trim() : '',\n  salida_llm: raw.slice(0, 500)\n} }];"
+      },
+      "id": "38bf534f-0d00-496f-9f76-d4eb592c2b3d",
+      "name": "Validar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9304be9e-e621-464e-89b8-e9df5a0eee5e",
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "responder",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "responder"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "65ef5dd6-f6f0-4ba2-b37f-b65bfd8d4745",
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "derivar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "derivar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ff8a4389-cba2-4cdf-8b2a-58d248eda63a",
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "error_llm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "error_llm"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b419185-2b3d-4982-ba6b-76795ace8aae",
+      "name": "Switch: decisión del agente",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1872,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "832bb339-38eb-44c2-b168-8065990a372a",
+              "name": "output",
+              "value": "={{ $json.respuesta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a6bb2fa1-543f-4325-958c-738a12d050d6",
+      "name": "Respuesta: informativa",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a8092c4-73ea-404c-b7ef-b5b798127902",
+              "name": "fecha",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "b9426b8a-e916-4124-ae17-861666908ec2",
+              "name": "canal",
+              "value": "={{ $json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "ae828817-0f81-4039-a86f-6803611938ee",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "9450978d-5ee8-4601-a51b-ca633caa6007",
+              "name": "pregunta",
+              "value": "={{ $json.pregunta }}",
+              "type": "string"
+            },
+            {
+              "id": "58bc19b5-5f35-46f5-a2d4-838d70835d88",
+              "name": "accion",
+              "value": "derivar",
+              "type": "string"
+            },
+            {
+              "id": "d4db7291-a365-4169-bcef-ea0ccc350797",
+              "name": "motivo",
+              "value": "={{ $json.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "be0626c8-8f5f-4c3d-8f0d-20c3e5d792d5",
+              "name": "respuesta",
+              "value": "={{ $json.respuesta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5dfae298-c935-4a43-8077-e704ec623fe7",
+      "name": "Preparar fila ticket",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2112,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1xNJwUIJ69srehXz6-VHSzoJqgAPKN2iDYQsP1vqBQJM",
+          "mode": "list",
+          "cachedResultName": "Registro beneficios",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xNJwUIJ69srehXz6-VHSzoJqgAPKN2iDYQsP1vqBQJM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xNJwUIJ69srehXz6-VHSzoJqgAPKN2iDYQsP1vqBQJM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Canal",
+              "displayName": "Canal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pregunta",
+              "displayName": "Pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion",
+              "displayName": "Accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Motivo",
+              "displayName": "Motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Respuesta",
+              "displayName": "Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5d285363-2b0a-445e-8092-8be351869f0d",
+      "name": "Registrar ticket (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2320,
+        176
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JYvuOiWW1PXt3U7l",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "jeni.merlassino@hotmail.com",
+        "subject": "=Nueva derivación de Beneficios ({{ $('Validar respuesta').first().json.canal }})",
+        "emailType": "text",
+        "message": "=Llegó una consulta que el asistente derivó al equipo.\n\nPregunta: {{ $('Validar respuesta').first().json.pregunta }}\nMotivo: {{ $('Validar respuesta').first().json.motivo }}\nCanal: {{ $('Validar respuesta').first().json.canal }}\nEmail del empleado: {{ $('Validar respuesta').first().json.email || 'no informado' }}\n\nEl ticket quedó registrado en la planilla.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e6e9ce64-053f-490c-946f-2c9777022100",
+      "name": "Avisar a RRHH (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2544,
+        176
+      ],
+      "webhookId": "98c66cb4-8c2a-4373-9ace-58355d361916",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1Mqn9veyVBwQFxly",
+          "name": "Gmail account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f7465044-cc5a-4e76-b150-6c4c24a8be3a",
+              "name": "output",
+              "value": "={{ $('Validar respuesta').first().json.respuesta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9219747c-6a72-4d72-849a-17bea61677e8",
+      "name": "Respuesta: derivación",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2768,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a8ba64f2-7b36-48b6-bf6b-8452ad7ec381",
+              "name": "fecha",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "7dfc993f-3598-4e57-b6da-340939b8c6fd",
+              "name": "canal",
+              "value": "={{ $('¿Pregunta vacía?').first().json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "ba91ae40-b49a-471d-b67f-4139ce2e4dd1",
+              "name": "email",
+              "value": "={{ $('¿Pregunta vacía?').first().json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "a147a1b3-1cdb-4afa-8dcc-9573c7f3929c",
+              "name": "pregunta",
+              "value": "={{ $('¿Pregunta vacía?').first().json.pregunta }}",
+              "type": "string"
+            },
+            {
+              "id": "c4332974-0aa8-4f14-96a6-ab35c422ee3b",
+              "name": "accion",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "109fe6bb-b972-4fee-bc3a-30404f5d1e34",
+              "name": "motivo",
+              "value": "={{ $json.motivo || $json.error?.message || $json.error || 'Falla de Supabase o del LLM' }}",
+              "type": "string"
+            },
+            {
+              "id": "8a860a14-d1cb-4387-89fd-edf42db4f76e",
+              "name": "respuesta",
+              "value": "fallback",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ee04cd2a-4dde-4ab0-882b-4c444bd7a02a",
+      "name": "Preparar fila incidente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2112,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1xNJwUIJ69srehXz6-VHSzoJqgAPKN2iDYQsP1vqBQJM",
+          "mode": "list",
+          "cachedResultName": "Registro beneficios",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xNJwUIJ69srehXz6-VHSzoJqgAPKN2iDYQsP1vqBQJM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xNJwUIJ69srehXz6-VHSzoJqgAPKN2iDYQsP1vqBQJM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Canal",
+              "displayName": "Canal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pregunta",
+              "displayName": "Pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion",
+              "displayName": "Accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Motivo",
+              "displayName": "Motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Respuesta",
+              "displayName": "Respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "336e30dd-3a2c-4aa0-91d4-55d3cfde6f79",
+      "name": "Registrar incidente (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2320,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JYvuOiWW1PXt3U7l",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61af761a-f576-45e2-88d9-2ff5b40d2539",
+              "name": "output",
+              "value": "Ahora no puedo consultar el manual de beneficios. Ya registramos tu consulta y el equipo de Beneficios te va a responder. Si es urgente, escribí a beneficios@empresa.com o llamá al interno 1234.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "86b26f3c-473e-43f5-8fbc-434712651907",
+      "name": "Respuesta: fallback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2544,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "441aec51-6b76-4911-9cb6-266a69268f09",
+              "leftValue": "={{ $json.rag_ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "93bb38aa-064a-48fd-9189-73c72cfaddd4",
+      "name": "Contexto recuperado?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat (web embebido)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (formulario / API)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar chat": {
+      "main": [
+        [
+          {
+            "node": "¿Pregunta vacía?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar webhook": {
+      "main": [
+        [
+          {
+            "node": "¿Pregunta vacía?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pregunta vacía?": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: pregunta vacía",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar en manual (Supabase)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en manual (Supabase)": {
+      "main": [
+        [
+          {
+            "node": "Preparar contexto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar fila incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Buscar en manual (Supabase)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar contexto": {
+      "main": [
+        [
+          {
+            "node": "Contexto recuperado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Validar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar fila incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Switch: decisión del agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch: decisión del agente": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: informativa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar fila ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar fila incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar fila ticket": {
+      "main": [
+        [
+          {
+            "node": "Registrar ticket (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar ticket (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Avisar a RRHH (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar a RRHH (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: derivación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar fila incidente": {
+      "main": [
+        [
+          {
+            "node": "Registrar incidente (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar incidente (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Respuesta: fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexto recuperado?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar fila incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "ynFVeSJltYM3NIMy",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "f7feb376-4b50-455b-804e-ea7fd2d4fc80",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e5538775d32422550b7d0c6f874014aa6777cf99a95ae5af9429c7e3e8d6b029"
+  },
+  "nodeGroups": [],
+  "id": "tt478wlkdzn8kp9g",
+  "tags": []
+}
